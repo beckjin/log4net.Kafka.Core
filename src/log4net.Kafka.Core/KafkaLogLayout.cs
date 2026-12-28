@@ -12,14 +12,15 @@ namespace log4net.Kafka.Core
     /// </summary>
     public class KafkaLogLayout : LayoutSkeleton
     {
+        /// <summary>日志模板已包含异常信息。</summary>
+        public KafkaLogLayout() => IgnoresException = false;
+
         /// <summary>
         /// 应用id（用于日志标识）
         /// </summary>
         public string AppId { get; set; }
 
-        /// <summary>
-        /// 默认 IgnoresException 为 true，这里设置为 false
-        /// </summary>
+        /// <inheritdoc />
         public override void ActivateOptions()
         {
             IgnoresException = false;
@@ -32,11 +33,7 @@ namespace log4net.Kafka.Core
         /// <param name="loggingEvent"></param>
         public override void Format(TextWriter writer, LoggingEvent loggingEvent)
         {
-            var kafkaLog = GetKafkaLog(loggingEvent);
-
-            var message = JsonConvert.SerializeObject(kafkaLog);
-
-            writer.Write(message);
+            writer.Write(JsonConvert.SerializeObject(GetKafkaLog(loggingEvent)));
         }
 
         /// <summary>
@@ -48,7 +45,7 @@ namespace log4net.Kafka.Core
         {
             var obj = new KafkaLog
             {
-                LogTimestamp = Convert.ToInt64((DateTime.Now.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, 0)).TotalMilliseconds),
+                LogTimestamp = new DateTimeOffset(loggingEvent.TimeStampUtc).ToUnixTimeMilliseconds(),
                 AppId = AppId,
                 HostName = Dns.GetHostName(),
                 Level = loggingEvent.Level.ToString(),
